@@ -1,2 +1,40 @@
 # jobsite_weather_desktop
-Construction weather planning desktop application
+
+SiteCast is a construction weather planning desktop application built with Python and Tkinter.
+
+## Requirements
+
+- Python 3.10 or newer
+- Internet access for Open-Meteo forecast data and map tiles
+
+## Install
+
+From the project folder:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## Launch
+
+```bash
+python app.py
+```
+
+If `python` is not available on macOS or another system, use:
+
+```bash
+python3 app.py
+```
+
+The app opens over Provo, Utah. Click the map to select a jobsite. The app downloads a seven-day hourly forecast and displays Go, Caution, and No-go planning ratings for crane lifts, concrete pours, and roofing.
+
+The ratings use fixed working hours of 7 AM to 5 PM in this initial version. They are planning guidance, not safety authorization.
+
+## Validation
+
+Run the core rating tests:
+
+```bash
+python -m unittest test_ratings.py
+```

@@ -296,18 +296,56 @@ The forecast for the same location and period will also be compared with the Nat
 
 ### Validation Results
 
-**Status: Pending until application testing is performed.**
+**Core implementation test status: partially validated.**
 
-No actual test results are recorded here yet. During implementation, append dated, reproducible results for:
+Actual automated results:
 
-- Case 1 expected versus actual crane rating
-- Case 2 expected versus actual concrete and curing ratings
-- Case 3 expected versus actual roofing and cost
-- The property check and boundary cases
-- Raw hourly Open-Meteo comparison
-- National Weather Service comparison
+- **2026-12-09:** `python3 -m unittest test_ratings.py` passed 5 tests.
+- Case 1 crane hand case passed: 14/19, 18/24, 16/21, and 12/17 mph produced hourly Go, Caution, Caution, Go and a daily Caution rating.
+- Case 2 concrete hand case passed: temperatures 43, 45, 48, and 52 F produced Caution, Caution, Caution, and Go hourly ratings and a daily Caution rating.
+- Case 3 roofing hand case passed: probabilities 10%, 25%, 55%, and 70% produced Go, Caution, No-go, and No-go hourly ratings and a daily No-go rating.
+- Missing-data property test passed: missing crane gust, concrete temperature, or roofing probability produced Insufficient data rather than Go.
+- Crane property test passed for a Go sequence versus a No-go sequence.
+- `python3 -m compileall -q app.py weather.py ratings.py test_ratings.py` passed.
+- `python3 app.py` remained running briefly under the macOS GUI environment without startup output or an exception.
+- Live Open-Meteo retrieval at Provo (40.2338, -111.6585) returned 168 hourly rows for 2026-12-09 through 2026-12-15 in America/Denver.
 
-Validation is not passed until actual command output or manual observations are recorded without invented values.
+Actual live raw-hour comparison for 2026-12-09, 7 AM through 5 PM:
+
+| Hour | Temp (F) | Precip (%) | Wind (mph) | Gust (mph) |
+|---|---:|---:|---:|---:|
+| 07:00 | 29.2 | 1 | 4.2 | 4.3 |
+| 08:00 | 27.5 | 1 | 3.4 | 3.4 |
+| 09:00 | 29.5 | 1 | 3.4 | 3.4 |
+| 10:00 | 33.2 | 1 | 1.7 | 1.8 |
+| 11:00 | 35.1 | 1 | 1.2 | 1.3 |
+| 12:00 | 37.4 | 0 | 2.9 | 3.6 |
+| 13:00 | 39.1 | 0 | 2.7 | 3.1 |
+| 14:00 | 39.8 | 0 | 3.6 | 4.9 |
+| 15:00 | 39.2 | 0 | 2.0 | 3.6 |
+| 16:00 | 37.8 | 0 | 2.1 | 2.0 |
+
+For this live day, the app logic produced Crane **Go**, Concrete **No-go** (minimum 27.5 F), and Roofing **Go** (maximum 1%). This raw comparison is an automated actual result for the same threshold code used by the app.
+
+#### Manual displayed forecast check
+
+**2026-12-09, Provo, Utah, 7:00 AM-5:00 PM**
+
+Displayed values manually checked by the user:
+
+- Maximum sustained wind: 4.2 mph
+- Maximum gust: 4.9 mph
+- Minimum temperature: 27.5 F
+- Maximum precipitation probability: 1%
+
+Manual application of the specification thresholds produced Crane **Go**, Concrete **No-go**, and Roofing **Go**. All three matched the ratings displayed by the app.
+
+This is a manual check of the values shown in the app. It is not an independent Open-Meteo API verification and is not a National Weather Service comparison.
+
+Still requiring manual verification:
+
+- A National Weather Service comparison for Provo and the same location, period, and forecast issuance time.
+- The no-network and malformed/partial-response UI branches beyond unit-level missing-data tests.
 
 ## Out of scope
 

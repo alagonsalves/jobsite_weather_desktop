@@ -99,3 +99,66 @@ Keep everything else substantially the same. Update prompts.md with this request
 **Outcome:** The requested specification corrections were completed successfully. No application code was created.
 
 **Actual test results:** No automated tests were run because only Markdown files changed. A direct read confirmed the revised sections are present and that the prompt log was updated.
+
+## Prompt 5
+
+**User prompt:** "Read AGENTS.md and spec.md before starting.
+
+Build the first working version of SiteCast using Python and Tkinter.
+
+Implement only the required core features at this stage:
+
+- Interactive map using tkintermapview, centered on Provo, Utah.
+- Allow the user to click the map to select a jobsite and place a marker.
+- Retrieve a seven-day hourly forecast from Open-Meteo.
+- Display temperatures in Fahrenheit, wind speeds in mph, precipitation probability in percent, and local jobsite time.
+- Create a color-coded seven-day calendar with Go, Caution, and No-go ratings for crane lifts, concrete pours, and roofing.
+- Make each rating clickable to display the reasoning and relevant weather values.
+- Follow the weather thresholds defined in spec.md.
+- Include a table displaying the raw hourly forecast.
+- Handle network errors and missing forecast data without crashing or incorrectly displaying Go ratings.
+- Clearly label the ratings as planning guidance, not safety authorization.
+Use fixed working hours of 7 AM to 5 PM for this initial version.
+
+Create a clean, professional interface with a map on the left and forecast information on the right. Make the window resizable.
+
+Create app.py and any supporting Python files needed. Create requirements.txt and update README.md with installation and launch instructions.
+
+Run available core validation cases and basic code checks. Record actual results and identify any tests that still require manual verification.
+
+Do not implement custom working hours, overnight curing warnings, or the weather delay cost estimator yet. Those will be added in separate development stages.
+
+Update prompts.md with this request, changes made"
+
+**Changes made:** Created `app.py`, `weather.py`, `ratings.py`, `test_ratings.py`, and `requirements.txt`; updated `README.md`; added fixed 7 AM to 5 PM scheduled-hour logic, seven-day calendar ratings, clickable explanations, raw hourly table, missing-data handling, map selection, and network error handling. Updated `spec.md` Validation Results with actual observed test outcomes. No custom working hours, curing warnings, or delay-cost estimator were implemented.
+
+**Outcome:** The core implementation was completed. Automated hand-case tests passed, source files compiled, dependencies installed, live Open-Meteo retrieval worked for 168 hourly rows, and a GUI startup process remained running briefly. Remaining visual, NWS comparison, and UI/network manual checks are identified as pending.
+
+**Actual test results:** `python3 -m unittest test_ratings.py` passed 5 tests. `python3 -m compileall -q app.py weather.py ratings.py test_ratings.py` passed. Live Provo Open-Meteo retrieval returned 168 rows for America/Denver. `python3 app.py` remained running for a brief startup check. No automated visual or National Weather Service comparison was performed.
+
+## Prompt 6
+
+**User prompt:** "I successfully launched SiteCast on my Mac. The map and forecast data loaded correctly, but I noticed a few visual problems.
+
+- The calendar rating buttons appear gray instead of green, amber, and red.
+- The white rating text is difficult to read.
+- The Concrete and Roofing row labels are cut off.
+Fix these issues using macOS-compatible Tkinter widgets. Consider clickable colored labels instead of native buttons if macOS overrides button background colors. Maintain clickable rating explanations.
+
+Also record my manual validation of the December 9, 2026, Provo forecast from 7 AM to 5 PM:
+
+- Maximum sustained wind: 4.2 mph
+- Maximum gust: 4.9 mph
+- Minimum temperature: 27.5 F
+- Maximum precipitation probability: 1%
+I manually applied our thresholds and obtained Crane: Go, Concrete: No-go, and Roofing: Go. All three matched the displayed app ratings.
+
+Record this as a manual check of the displayed forecast values, not an independent API or NWS comparison.
+
+Rerun the existing automated tests and update spec.md and prompts.md. Do not add either of the additional features yet. Do not commit or push."
+
+**Changes made:** Replaced the calendar native rating buttons with clickable Tkinter labels using macOS-stable pastel backgrounds and dark text. Preserved `<Button-1>` rating explanations. Widened and increased the minimum width of the activity-label column so Concrete and Roofing remain readable. Updated the specification with the December 9, 2026 displayed-value manual check and clearly labeled it as not an independent API or NWS comparison.
+
+**Outcome:** The visual correction was implemented and documentation was updated. The corrected app syntax compiled, all existing unit tests passed, and the Mac-compatible GUI process started successfully for a brief launch check.
+
+**Actual test results:** `python3 -m compileall -q app.py weather.py ratings.py test_ratings.py` passed. `python3 -m unittest test_ratings.py` passed 5 tests. `python3 app.py` remained running for a 5-second GUI startup check and was then stopped without an exception. The visual appearance requires confirmation by reopening the app on Mac, while no additional features were added.
