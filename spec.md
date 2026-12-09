@@ -300,6 +300,10 @@ The forecast for the same location and period will also be compared with the Nat
 
 Actual automated results:
 
+- **2026-12-09 feature stage:** `python3 -m unittest test_ratings.py` passed 9 tests after adding custom working-hours, overnight curing, and incomplete-data coverage tests.
+- Custom work-hours parsing was verified for 7:00 AM to 5:00 PM and 24-hour whole-hour entries.
+- Invalid reversed times and invalid text were verified to raise clear validation errors.
+- Overnight curing tests verified Warning, Watch, Insufficient data, and final-day unavailable statuses.
 - **2026-12-09:** `python3 -m unittest test_ratings.py` passed 5 tests.
 - Case 1 crane hand case passed: 14/19, 18/24, 16/21, and 12/17 mph produced hourly Go, Caution, Caution, Go and a daily Caution rating.
 - Case 2 concrete hand case passed: temperatures 43, 45, 48, and 52 F produced Caution, Caution, Caution, and Go hourly ratings and a daily Caution rating.

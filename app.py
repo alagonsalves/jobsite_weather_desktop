@@ -1,6 +1,7 @@
 import threading
 import tkinter as tk
 from tkinter import ttk
+from datetime import datetime
 
 import requests
 import tkintermapview
@@ -28,6 +29,8 @@ class SiteCastApp:
         root.timezone_name = "local jobsite time"
         root.selected_date = None
         root.date_buttons = {}
+        root.work_start_hour = 7
+        root.work_end_hour = 17
 
         root.create_widgets()
         root.show_provo_location()
@@ -98,6 +101,53 @@ class SiteCastApp:
             fg="#8a5a00",
         )
         root.status_label.grid(row=2, column=0, sticky="w", pady=(4, 0))
+
+        working_frame = tk.Frame(header, bg="#f3f6f8")
+        working_frame.grid(row=3, column=0, sticky="ew", pady=(7, 2))
+
+        tk.Label(
+            working_frame,
+            text="Crew working hours",
+            bg="#f3f6f8",
+            fg="#17324d",
+            font=("TkDefaultFont", 9, "bold"),
+        ).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        tk.Label(
+            working_frame,
+            text="Start",
+            bg="#f3f6f8",
+            fg="#425466",
+        ).grid(row=0, column=1, sticky="w")
+        root.start_time_entry = tk.Entry(working_frame, width=11)
+        root.start_time_entry.insert(0, "7:00 AM")
+        root.start_time_entry.grid(row=0, column=2, padx=(4, 8))
+        tk.Label(
+            working_frame,
+            text="End",
+            bg="#f3f6f8",
+            fg="#425466",
+        ).grid(row=0, column=3, sticky="w")
+        root.end_time_entry = tk.Entry(working_frame, width=11)
+        root.end_time_entry.insert(0, "5:00 PM")
+        root.end_time_entry.grid(row=0, column=4, padx=(4, 8))
+        tk.Button(
+            working_frame,
+            text="Apply Working Hours",
+            command=root.apply_working_hours,
+            bg="#2f5d7c",
+            fg="#ffffff",
+            relief="flat",
+            padx=8,
+            pady=3,
+        ).grid(row=0, column=5, padx=(0, 8))
+        root.working_error_label = tk.Label(
+            working_frame,
+            text="",
+            bg="#f3f6f8",
+            fg="#b42318",
+            font=("TkDefaultFont", 9),
+        )
+        root.working_error_label.grid(row=1, column=0, columnspan=6, sticky="w", pady=(3, 0))
 
         calendar_frame = tk.LabelFrame(
             right,
@@ -280,6 +330,39 @@ class SiteCastApp:
             child.destroy()
         root.date_buttons = {}
 
+    def apply_working_hours(root):
+        try:
+            start_hour, end_hour = ratings.validate_work_hours(
+                root.start_time_entry.get(),
+                root.end_time_entry.get(),
+            )
+        except ValueError as error:
+            root.working_error_label.configure(text=str(error))
+            return
+
+        root.working_error_label.configure(text="")
+        root.work_start_hour = start_hour
+        root.work_end_hour = end_hour
+        root.calendar_frame.configure(
+            text="Seven-Day Planning Calendar - {} to {}".format(
+                root.format_hour(start_hour),
+                root.format_hour(end_hour),
+            )
+        )
+        if root.forecast_rows:
+            root.render_calendar()
+            if root.selected_date in root.dates:
+                root.select_date(root.selected_date)
+
+    def format_hour(root, hour):
+        if hour == 0:
+            return "12:00 AM"
+        if hour < 12:
+            return "{}:00 AM".format(hour)
+        if hour == 12:
+            return "12:00 PM"
+        return "{}:00 PM".format(hour - 12)
+
     def render_calendar(root):
         root.render_empty_calendar()
         activities = (
@@ -300,19 +383,24 @@ class SiteCastApp:
         )
         date_label.grid(row=0, column=0, sticky="w")
         for column, date_text in enumerate(root.dates, start=1):
-            date_button = tk.Button(
+            date_label_text = root.format_date_header(date_text)
+            date_button = tk.Label(
                 root.calendar_frame,
-                text=date_text,
-                command=lambda date=date_text: root.select_date(date),
+                text=date_label_text,
                 relief="flat",
                 bg="#edf2f5",
                 fg="#17324d",
                 font=("TkDefaultFont", 9),
                 padx=2,
                 pady=4,
+                cursor="hand2",
             )
             date_button.grid(row=0, column=column, sticky="ew", padx=1)
             root.date_buttons[date_text] = date_button
+            date_button.bind(
+                "<Button-1>",
+                lambda event, date=date_text: root.select_date(date),
+            )
 
         for row_index, (activity_label, activity_key) in enumerate(activities, start=1):
             label = tk.Label(
@@ -327,7 +415,12 @@ class SiteCastApp:
             label.grid(row=row_index, column=0, sticky="w", padx=(2, 4))
 
             for column, date_text in enumerate(root.dates, start=1):
-                scheduled = ratings.scheduled_hours(root.forecast_rows, date_text)
+                scheduled = ratings.scheduled_hours(
+                    root.forecast_rows,
+                    date_text,
+                    root.work_start_hour,
+                    root.work_end_hour,
+                )
                 if activity_key == "crane":
                     rating = ratings.daily_crane_rating(scheduled)
                 elif activity_key == "concrete":
@@ -354,6 +447,34 @@ class SiteCastApp:
                         root.show_rating(date, key),
                 )
 
+        curing_label = tk.Label(
+            root.calendar_frame,
+            text="Concrete curing",
+            bg="#f3f6f8",
+            font=("TkDefaultFont", 9, "bold"),
+            fg="#425466",
+            anchor="w",
+            width=12,
+        )
+        curing_label.grid(row=4, column=0, sticky="w", padx=(2, 4))
+        for column, date_text in enumerate(root.dates, start=1):
+            status = ratings.overnight_curing_status(
+                root.forecast_rows,
+                date_text,
+                root.work_end_hour,
+            )
+            status_label = tk.Label(
+                root.calendar_frame,
+                text=status,
+                bg=root.curing_color(status),
+                fg=root.curing_text_color(status),
+                font=("TkDefaultFont", 8, "bold"),
+                padx=2,
+                pady=5,
+                wraplength=68,
+            )
+            status_label.grid(row=4, column=column, sticky="ew", padx=1, pady=1)
+
     def rating_color(root, rating):
         return {
             "Go": "#d9f0df",
@@ -370,6 +491,35 @@ class SiteCastApp:
             "Insufficient data": "#475467",
         }.get(rating, "#475467")
 
+    def curing_color(root, status):
+        if status == "Warning":
+            return "#f3cccc"
+        if status == "Watch":
+            return "#ffe7a3"
+        if status == "No warning":
+            return "#d9f0df"
+        return "#e2e5e9"
+
+    def curing_text_color(root, status):
+        if status == "Warning":
+            return "#7a1c1c"
+        if status == "Watch":
+            return "#6b4300"
+        if status == "No warning":
+            return "#155c3b"
+        return "#475467"
+
+    def format_date_header(root, date_text):
+        try:
+            date = datetime.strptime(date_text, "%Y-%m-%d")
+            return "{} {}/{}".format(
+                date.strftime("%a"),
+                date.month,
+                date.day,
+            )
+        except ValueError:
+            return date_text
+
     def select_date(root, date_text):
         root.selected_date = date_text
         for date, button in root.date_buttons.items():
@@ -378,11 +528,38 @@ class SiteCastApp:
             else:
                 button.configure(bg="#edf2f5", fg="#17324d")
         root.render_hourly_table(date_text)
+        curing_status = ratings.overnight_curing_status(
+            root.forecast_rows,
+            date_text,
+            root.work_end_hour,
+        )
+        root.update_curing_detail(date_text, curing_status)
+
+    def update_curing_detail(root, date_text, status):
+        if status == "Warning":
+            text = "Concrete curing overnight: Warning. The overnight low is below 32 F."
+        elif status == "Watch":
+            text = "Concrete curing overnight: Watch. The overnight low is 32 F to below 40 F."
+        elif status == "No warning":
+            text = "Concrete curing overnight: No warning. The overnight low is 40 F or higher."
+        elif status == "Curing overnight forecast unavailable":
+            text = "Concrete curing overnight: Curing overnight forecast unavailable for the final forecast day."
+        else:
+            text = "Concrete curing overnight: Insufficient data."
+        root.detail_text.configure(state="normal")
+        root.detail_text.delete("1.0", "end")
+        root.detail_text.insert("1.0", "{}\n{}".format(date_text, text))
+        root.detail_text.configure(state="disabled")
 
     def render_hourly_table(root, date_text):
         for item in root.table.get_children():
             root.table.delete(item)
-        scheduled = ratings.scheduled_hours(root.forecast_rows, date_text)
+        scheduled = ratings.scheduled_hours(
+            root.forecast_rows,
+            date_text,
+            root.work_start_hour,
+            root.work_end_hour,
+        )
         for row in scheduled:
             timestamp = row["time"]
             hour = timestamp[11:16]
@@ -405,7 +582,12 @@ class SiteCastApp:
 
     def show_rating(root, date_text, activity_key):
         root.select_date(date_text)
-        scheduled = ratings.scheduled_hours(root.forecast_rows, date_text)
+        scheduled = ratings.scheduled_hours(
+            root.forecast_rows,
+            date_text,
+            root.work_start_hour,
+            root.work_end_hour,
+        )
         if activity_key == "crane":
             explanation = ratings.crane_explanation(scheduled)
         elif activity_key == "concrete":

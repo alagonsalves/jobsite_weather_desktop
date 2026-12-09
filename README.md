@@ -29,7 +29,9 @@ python3 app.py
 
 The app opens over Provo, Utah. Click the map to select a jobsite. The app downloads a seven-day hourly forecast and displays Go, Caution, and No-go planning ratings for crane lifts, concrete pours, and roofing.
 
-The ratings use fixed working hours of 7 AM to 5 PM in this initial version. They are planning guidance, not safety authorization.
+The ratings default to working hours of 7 AM to 5 PM. Use the crew working-hours fields and Apply Working Hours button to recalculate all seven calendar days without downloading the forecast again. Concrete curing is displayed separately, with unavailable coverage for the final forecast day.
+
+The ratings are planning guidance, not safety authorization.
 
 ## Validation
 

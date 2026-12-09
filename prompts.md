@@ -162,3 +162,30 @@ Rerun the existing automated tests and update spec.md and prompts.md. Do not add
 **Outcome:** The visual correction was implemented and documentation was updated. The corrected app syntax compiled, all existing unit tests passed, and the Mac-compatible GUI process started successfully for a brief launch check.
 
 **Actual test results:** `python3 -m compileall -q app.py weather.py ratings.py test_ratings.py` passed. `python3 -m unittest test_ratings.py` passed 5 tests. `python3 app.py` remained running for a 5-second GUI startup check and was then stopped without an exception. The visual appearance requires confirmation by reopening the app on Mac, while no additional features were added.
+
+## Prompt 7
+
+**User prompt:** "Read AGENTS.md and spec.md.
+
+Implement additional feature 1 only:
+
+- Add editable crew start and end times, defaulting to 7:00 AM and 5:00 PM.
+- Add an Apply Working Hours button.
+- Recalculate all seven days of activity ratings using the selected working hours without downloading the forecast again.
+- Validate entered times and display clear error messages for invalid entries.
+- Add overnight concrete curing warnings as defined in spec.md.
+- Display an unavailable warning when overnight forecast coverage is insufficient.
+- Fix the calendar date headers by using abbreviated weekday and date labels, such as Wed 12/9.
+Keep the interface clean, compact, and compatible with macOS.
+
+Rerun all existing validation tests and add tests for custom working hours, overnight curing warnings, and incomplete forecast data.
+
+Record actual validation results in spec.md and update prompts.md.
+
+Do not implement the weather delay cost estimator yet. Do not commit or push."
+
+**Changes made:** Added editable crew start/end fields and an Apply Working Hours control. Added work-time parsing and validation, custom scheduled-hour recalculation using cached forecast rows, weekday/date calendar headers, and a Concrete curing status row for each forecast date. Added overnight Warning/Watch/No warning/Insufficient data/final-day unavailable logic and unit tests. Updated `spec.md`, `prompts.md`, and `README.md`. The weather delay cost estimator was not implemented.
+
+**Outcome:** The feature implementation compiled and its expanded test suite passed. A brief macOS GUI startup check remained running without an exception.
+
+**Actual test results:** `python3 -m compileall -q app.py weather.py ratings.py test_ratings.py` passed. `python3 -m unittest test_ratings.py` passed 9 tests. A brief `python3 app.py` startup remained running for 5 seconds and was stopped. Manual confirmation of visual layout and working-hours interaction remains pending.

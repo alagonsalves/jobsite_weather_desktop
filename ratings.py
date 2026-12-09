@@ -1,3 +1,6 @@
+from datetime import datetime, timedelta
+
+
 WORK_START_HOUR = 7
 WORK_END_HOUR = 17
 
@@ -6,8 +9,37 @@ def is_valid_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def scheduled_hours(rows, date_text):
-    """Return hourly rows on a local date inside 7 AM through 5 PM."""
+def parse_work_time(text):
+    """Parse a 12-hour or 24-hour work time and return an hour integer."""
+    text = text.strip()
+    if not text:
+        raise ValueError("Enter both a start time and an end time.")
+
+    for time_format in ("%I:%M %p", "%I:%M%p", "%I %p", "%H:%M"):
+        try:
+            parsed = datetime.strptime(text.upper(), time_format)
+            if parsed.minute != 0:
+                raise ValueError(
+                    "Use a whole-hour time such as 7:00 AM or 17:00."
+                )
+            return parsed.hour
+        except ValueError:
+            continue
+    raise ValueError(
+        "Use a valid time such as 7:00 AM, 7:00, or 17:00."
+    )
+
+
+def validate_work_hours(start_text, end_text):
+    start_hour = parse_work_time(start_text)
+    end_hour = parse_work_time(end_text)
+    if start_hour >= end_hour:
+        raise ValueError("Work start time must be earlier than work end time.")
+    return start_hour, end_hour
+
+
+def scheduled_hours(rows, date_text, start_hour=WORK_START_HOUR, end_hour=WORK_END_HOUR):
+    """Return hourly rows on a local date inside the selected work-hours range."""
     by_hour = {}
     for row in rows:
         timestamp = row["time"]
@@ -17,7 +49,7 @@ def scheduled_hours(rows, date_text):
                 by_hour[int(hour_text)] = row
 
     scheduled = []
-    for hour in range(WORK_START_HOUR, WORK_END_HOUR):
+    for hour in range(start_hour, end_hour):
         if hour in by_hour:
             scheduled.append(by_hour[hour])
         else:
@@ -104,6 +136,59 @@ def daily_roofing_rating(rows):
     if maximum > 20:
         return "Caution"
     return "Go"
+
+
+def overnight_curing_status(rows, pour_date, work_end_hour=WORK_END_HOUR):
+    """Return Warning, Watch, No warning, Insufficient data, or unavailable."""
+    available_dates = sorted({
+        row["time"][:10]
+        for row in rows
+        if isinstance(row.get("time"), str)
+    })
+    if pour_date not in available_dates:
+        return "Insufficient data"
+
+    try:
+        pour_datetime = datetime.strptime(pour_date, "%Y-%m-%d")
+    except ValueError:
+        return "Insufficient data"
+
+    next_date = (pour_datetime + timedelta(days=1)).strftime("%Y-%m-%d")
+    if next_date not in available_dates:
+        return "Curing overnight forecast unavailable"
+
+    by_timestamp = {
+        row["time"][:16]: row
+        for row in rows
+        if isinstance(row.get("time"), str)
+    }
+    overnight_rows = []
+    for hour in range(work_end_hour + 1, 24):
+        timestamp = "{}T{:02d}:00".format(pour_date, hour)
+        row = by_timestamp.get(timestamp)
+        if row is None:
+            overnight_rows.append({"temperature": None})
+        else:
+            overnight_rows.append(row)
+
+    for hour in range(0, 7):
+        timestamp = "{}T{:02d}:00".format(next_date, hour)
+        row = by_timestamp.get(timestamp)
+        if row is None:
+            overnight_rows.append({"temperature": None})
+        else:
+            overnight_rows.append(row)
+
+    temperatures = [row.get("temperature") for row in overnight_rows]
+    if any(not is_valid_number(value) for value in temperatures):
+        return "Insufficient data"
+
+    minimum = min(temperatures)
+    if minimum < 32:
+        return "Warning"
+    if minimum < 40:
+        return "Watch"
+    return "No warning"
 
 
 def crane_explanation(rows):
